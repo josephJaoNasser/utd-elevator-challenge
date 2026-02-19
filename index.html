@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Elevator Challenge</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px;
+      gap: 24px;
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: #f8fafc;
+      letter-spacing: -0.5px;
+    }
+
+    .layout {
+      display: flex;
+      gap: 32px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      justify-content: center;
+      width: 100%;
+      max-width: 1100px;
+    }
+
+    /* ── Building ── */
+    .building-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .building {
+      position: relative;
+      display: flex;
+      flex-direction: column-reverse;
+      border: 2px solid #334155;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #1e293b;
+      width: 260px;
+    }
+
+    .floor-row {
+      display: flex;
+      align-items: center;
+      height: 52px;
+      border-top: 1px solid #334155;
+      position: relative;
+    }
+
+    .floor-label {
+      width: 36px;
+      text-align: center;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #64748b;
+      flex-shrink: 0;
+    }
+
+    .floor-shaft {
+      width: 60px;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-left: 1px solid #334155;
+      border-right: 1px solid #334155;
+      position: relative;
+    }
+
+    .floor-waiting {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      padding: 0 8px;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    /* ── Elevator car ── */
+    .elevator-car {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      box-shadow: 0 0 16px rgba(59,130,246,0.5);
+      transition: none;
+      z-index: 2;
+    }
+
+    /* ── Person chips ── */
+    .person-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: #334155;
+      border-radius: 999px;
+      padding: 2px 7px;
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+
+    .person-chip.riding {
+      background: #1d4ed8;
+      color: #bfdbfe;
+    }
+
+    .person-chip .dest {
+      color: #94a3b8;
+      font-size: 0.62rem;
+    }
+
+    .person-chip.riding .dest {
+      color: #93c5fd;
+    }
+
+    /* ── Controls ── */
+    .panel {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 20px;
+      width: 340px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .panel h2 {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .form-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-row label {
+      font-size: 0.8rem;
+      color: #94a3b8;
+    }
+
+    .form-row input {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      color: #e2e8f0;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+      width: 100%;
+    }
+
+    .form-row input:focus {
+      outline: none;
+      border-color: #3b82f6;
+    }
+
+    .btn {
+      padding: 9px 16px;
+      border-radius: 7px;
+      border: none;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-primary { background: #3b82f6; color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: #2563eb; }
+
+    .btn-success { background: #22c55e; color: #fff; }
+    .btn-success:hover:not(:disabled) { background: #16a34a; }
+
+    .btn-danger { background: #ef4444; color: #fff; }
+    .btn-danger:hover:not(:disabled) { background: #dc2626; }
+
+    .btn-row { display: flex; gap: 8px; }
+
+    /* ── Stats ── */
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .stat-box {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .stat-box .val {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #3b82f6;
+    }
+
+    .stat-box .lbl {
+      font-size: 0.72rem;
+      color: #64748b;
+      margin-top: 2px;
+    }
+
+    /* ── Queue list ── */
+    .queue-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+
+    .queue-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 0.82rem;
+    }
+
+    .queue-item .name { font-weight: 600; color: #e2e8f0; }
+    .queue-item .info { color: #64748b; font-size: 0.75rem; }
+
+    /* ── Log ── */
+    .log {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.78rem;
+      color: #64748b;
+      max-height: 120px;
+      overflow-y: auto;
+      font-family: monospace;
+      line-height: 1.6;
+    }
+
+    .log .entry { color: #94a3b8; }
+    .log .entry.pickup { color: #22c55e; }
+    .log .entry.dropoff { color: #f59e0b; }
+    .log .entry.lobby { color: #3b82f6; }
+
+    /* ── Speed control ── */
+    .speed-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.82rem;
+      color: #94a3b8;
+    }
+
+    .speed-row input[type=range] { flex: 1; accent-color: #3b82f6; }
+  </style>
+</head>
+<body>
+
+<h1>🏢 Elevator Challenge</h1>
+
+<div class="layout">
+
+  <!-- Building visualization -->
+  <div class="building-wrap">
+    <div class="building" id="building"></div>
+    <div style="font-size:0.75rem;color:#475569;margin-top:4px;">
+      🔵 Elevator &nbsp;|&nbsp; 🟢 Waiting &nbsp;|&nbsp; 🔷 Riding
+    </div>
+  </div>
+
+  <!-- Control panel -->
+  <div style="display:flex;flex-direction:column;gap:16px;width:340px;">
+
+    <div class="panel">
+      <h2>Add Person</h2>
+      <div class="form-row">
+        <label>Name</label>
+        <input id="inp-name" type="text" placeholder="e.g. Alice" />
+      </div>
+      <div class="form-row">
+        <label>Current Floor (0–9)</label>
+        <input id="inp-from" type="number" min="0" max="9" value="0" />
+      </div>
+      <div class="form-row">
+        <label>Drop-off Floor (0–9)</label>
+        <input id="inp-to" type="number" min="0" max="9" value="5" />
+      </div>
+      <button class="btn btn-primary" id="btn-add">Add to Queue</button>
+    </div>
+
+    <div class="panel">
+      <h2>Queue</h2>
+      <div class="queue-list" id="queue-list">
+        <div style="color:#475569;font-size:0.8rem;">No requests yet.</div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-success" id="btn-dispatch" style="flex:1">▶ Dispatch</button>
+        <button class="btn btn-danger"  id="btn-reset"    style="flex:1">↺ Reset</button>
+      </div>
+      <div class="speed-row">
+        <span>Speed</span>
+        <input type="range" id="speed" min="50" max="800" value="300" step="50" />
+        <span id="speed-lbl">300ms</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Stats</h2>
+      <div class="stats">
+        <div class="stat-box"><div class="val" id="stat-floor">0</div><div class="lbl">Current Floor</div></div>
+        <div class="stat-box"><div class="val" id="stat-stops">0</div><div class="lbl">Total Stops</div></div>
+        <div class="stat-box"><div class="val" id="stat-floors">0</div><div class="lbl">Floors Traversed</div></div>
+        <div class="stat-box"><div class="val" id="stat-riders">0</div><div class="lbl">Current Riders</div></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Log</h2>
+      <div class="log" id="log"></div>
+    </div>
+
+  </div>
+</div>
+
+<script type="module">
+  import Elevator from './elevator.js';
+  import Person   from './person.js';
+
+  const TOTAL_FLOORS = 10;
+  const elevator = new Elevator();
+
+  // ── DOM refs ──
+  const building     = document.getElementById('building');
+  const queueList    = document.getElementById('queue-list');
+  const log          = document.getElementById('log');
+  const btnAdd       = document.getElementById('btn-add');
+  const btnDispatch  = document.getElementById('btn-dispatch');
+  const btnReset     = document.getElementById('btn-reset');
+  const speedInput   = document.getElementById('speed');
+  const speedLbl     = document.getElementById('speed-lbl');
+  const statFloor    = document.getElementById('stat-floor');
+  const statStops    = document.getElementById('stat-stops');
+  const statFloors   = document.getElementById('stat-floors');
+  const statRiders   = document.getElementById('stat-riders');
+
+  let stepDelay = 300;
+  let running   = false;
+
+  // ── Build floor rows ──
+  const floorRows = [];
+  for (let f = 0; f < TOTAL_FLOORS; f++) {
+    const row = document.createElement('div');
+    row.className = 'floor-row';
+    row.dataset.floor = f;
+
+    const lbl = document.createElement('div');
+    lbl.className = 'floor-label';
+    lbl.textContent = f;
+
+    const shaft = document.createElement('div');
+    shaft.className = 'floor-shaft';
+
+    const waiting = document.createElement('div');
+    waiting.className = 'floor-waiting';
+
+    row.appendChild(lbl);
+    row.appendChild(shaft);
+    row.appendChild(waiting);
+    building.appendChild(row);
+    floorRows[f] = { row, shaft, waiting };
+  }
+
+  // Elevator car element (placed inside shaft of current floor)
+  const car = document.createElement('div');
+  car.className = 'elevator-car';
+  car.textContent = '🛗';
+
+  // ── Helpers ──
+  function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  function addLog(msg, type = '') {
+    const el = document.createElement('div');
+    el.className = 'entry ' + type;
+    el.textContent = msg;
+    log.appendChild(el);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function updateStats() {
+    statFloor.textContent  = elevator.currentFloor;
+    statStops.textContent  = elevator.stops;
+    statFloors.textContent = elevator.floorsTraversed;
+    statRiders.textContent = elevator.riders.length;
+  }
+
+  function renderBuilding() {
+    // Clear all shafts and waiting areas
+    for (let f = 0; f < TOTAL_FLOORS; f++) {
+      floorRows[f].shaft.innerHTML   = '';
+      floorRows[f].waiting.innerHTML = '';
+    }
+
+    // Place elevator car
+    floorRows[elevator.currentFloor].shaft.appendChild(car);
+
+    // Waiting people (in requests)
+    elevator.requests.forEach(p => {
+      if (p.currentFloor >= 0 && p.currentFloor < TOTAL_FLOORS) {
+        const chip = document.createElement('span');
+        chip.className = 'person-chip';
+        chip.innerHTML = `${p.name} <span class="dest">→${p.dropOffFloor}</span>`;
+        floorRows[p.currentFloor].waiting.appendChild(chip);
+      }
+    });
+
+    // Riding people (in riders) — shown inside elevator car floor
+    elevator.riders.forEach(p => {
+      const chip = document.createElement('span');
+      chip.className = 'person-chip riding';
+      chip.innerHTML = `${p.name} <span class="dest">→${p.dropOffFloor}</span>`;
+      floorRows[elevator.currentFloor].waiting.appendChild(chip);
+    });
+
+    updateStats();
+  }
+
+  function renderQueue() {
+    queueList.innerHTML = '';
+    if (!elevator.requests.length) {
+      queueList.innerHTML = '<div style="color:#475569;font-size:0.8rem;">No requests yet.</div>';
+      return;
+    }
+    elevator.requests.forEach(p => {
+      const item = document.createElement('div');
+      item.className = 'queue-item';
+      item.innerHTML = `<span class="name">${p.name}</span>
+                        <span class="info">Floor ${p.currentFloor} → ${p.dropOffFloor}</span>`;
+      queueList.appendChild(item);
+    });
+  }
+
+  // ── Animated dispatch ──
+  async function animatedDispatch() {
+    if (!elevator.requests.length) { addLog('No requests to dispatch.'); return; }
+    running = true;
+    btnDispatch.disabled = true;
+    btnAdd.disabled      = true;
+    btnReset.disabled    = true;
+
+    const allFloors = [];
+    elevator.requests.forEach(r => {
+      allFloors.push(r.currentFloor, r.dropOffFloor);
+    });
+    const maxFloor = Math.max(...allFloors);
+    const minFloor = Math.min(...allFloors);
+
+    addLog(`Dispatching ${elevator.requests.length} request(s)…`);
+
+    // Go up
+    while (elevator.currentFloor < maxFloor) {
+      elevator.currentFloor++;
+      elevator.floorsTraversed++;
+      if (elevator.hasStop()) elevator.stops++;
+
+      const pickups = elevator.requests.filter(r => r.currentFloor === elevator.currentFloor);
+      pickups.forEach(r => {
+        elevator.requests.splice(elevator.requests.indexOf(r), 1);
+        elevator.riders.push(r);
+        addLog(`⬆ Floor ${elevator.currentFloor}: picked up ${r.name} (→${r.dropOffFloor})`, 'pickup');
+      });
+
+      const dropoffs = elevator.riders.filter(r => r.dropOffFloor === elevator.currentFloor);
+      dropoffs.forEach(r => {
+        elevator.riders.splice(elevator.riders.indexOf(r), 1);
+        addLog(`⬆ Floor ${elevator.currentFloor}: dropped off ${r.name}`, 'dropoff');
+      });
+
+      renderBuilding();
+      renderQueue();
+      await sleep(stepDelay);
+    }
+
+    // Go down
+    while (elevator.currentFloor > minFloor && (elevator.requests.length || elevator.riders.length)) {
+      elevator.currentFloor--;
+      elevator.floorsTraversed++;
+      if (elevator.hasStop()) elevator.stops++;
+
+      const pickups = elevator.requests.filter(r => r.currentFloor === elevator.currentFloor);
+      pickups.forEach(r => {
+        elevator.requests.splice(elevator.requests.indexOf(r), 1);
+        elevator.riders.push(r);
+        addLog(`⬇ Floor ${elevator.currentFloor}: picked up ${r.name} (→${r.dropOffFloor})`, 'pickup');
+      });
+
+      const dropoffs = elevator.riders.filter(r => r.dropOffFloor === elevator.currentFloor);
+      dropoffs.forEach(r => {
+        elevator.riders.splice(elevator.riders.indexOf(r), 1);
+        addLog(`⬇ Floor ${elevator.currentFloor}: dropped off ${r.name}`, 'dropoff');
+      });
+
+      renderBuilding();
+      renderQueue();
+      await sleep(stepDelay);
+    }
+
+    // Lobby return
+    if (elevator.checkReturnToLoby()) {
+      addLog('No riders — returning to lobby (before 12PM)…', 'lobby');
+      while (elevator.currentFloor > 0) {
+        elevator.currentFloor--;
+        elevator.floorsTraversed++;
+        renderBuilding();
+        await sleep(stepDelay / 2);
+      }
+      addLog('Returned to lobby (floor 0).', 'lobby');
+    }
+
+    addLog(`Done. Floors traversed: ${elevator.floorsTraversed} | Stops: ${elevator.stops}`);
+    renderBuilding();
+    renderQueue();
+
+    running = false;
+    btnDispatch.disabled = false;
+    btnAdd.disabled      = false;
+    btnReset.disabled    = false;
+  }
+
+  // ── Event listeners ──
+  btnAdd.addEventListener('click', () => {
+    const name = document.getElementById('inp-name').value.trim() || `Person${elevator.requests.length + 1}`;
+    const from = parseInt(document.getElementById('inp-from').value);
+    const to   = parseInt(document.getElementById('inp-to').value);
+
+    if (isNaN(from) || isNaN(to) || from < 0 || from > 9 || to < 0 || to > 9) {
+      alert('Floors must be between 0 and 9.'); return;
+    }
+    if (from === to) { alert('Current floor and drop-off floor must differ.'); return; }
+
+    const person = new Person(name, from, to);
+    elevator.requests.push(person);
+    addLog(`Added ${name}: floor ${from} → ${to}`);
+    renderBuilding();
+    renderQueue();
+    document.getElementById('inp-name').value = '';
+  });
+
+  btnDispatch.addEventListener('click', () => { if (!running) animatedDispatch(); });
+
+  btnReset.addEventListener('click', () => {
+    if (running) return;
+    elevator.reset();
+    log.innerHTML = '';
+    addLog('Elevator reset.');
+    renderBuilding();
+    renderQueue();
+  });
+
+  speedInput.addEventListener('input', () => {
+    stepDelay = parseInt(speedInput.value);
+    speedLbl.textContent = stepDelay + 'ms';
+  });
+
+  // ── Initial render ──
+  renderBuilding();
+  renderQueue();
+  addLog('Ready. Add people and press Dispatch.');
+</script>
+</body>
+</html>

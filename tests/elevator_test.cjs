@@ -4,6 +4,7 @@ require('babel-core/register')({
 
 const assert = require('chai').assert;
 const Elevator = require('../elevator').default;
+const ElevatorFIFO = require('../elevatorFIFO').default;
 const Person = require('../person').default
 
 describe('Elevator', function() {
@@ -105,6 +106,8 @@ describe('Elevator', function() {
     assert.equal(elevator.stops, 4)
     assert.equal(elevator.floorsTraversed, floorsTraversed)
     assert.equal(elevator.currentFloor, endFloor)
+    assert.equal(elevator.requests.length, 0)
+    assert.equal(elevator.riders.length, 0)
 
     elevator.reset()
 
@@ -120,6 +123,8 @@ describe('Elevator', function() {
     assert.equal(elevator.stops, 4)   
     assert.equal(elevator.floorsTraversed, floorsTraversed)
     assert.equal(elevator.currentFloor, endFloor)
+    assert.equal(elevator.requests.length, 0)
+    assert.equal(elevator.riders.length, 0)
 
     elevator.reset()
 
@@ -135,6 +140,8 @@ describe('Elevator', function() {
     assert.equal(elevator.stops, 4)
     assert.equal(elevator.floorsTraversed, floorsTraversed)
     assert.equal(elevator.currentFloor, endFloor)
+    assert.equal(elevator.requests.length, 0)
+    assert.equal(elevator.riders.length, 0)
     
     elevator.reset()
     
@@ -148,6 +155,8 @@ describe('Elevator', function() {
     assert.equal(elevator.stops, 4)
     assert.equal(elevator.floorsTraversed, 16)
     assert.equal(elevator.currentFloor, 0)
+    assert.equal(elevator.requests.length, 0)
+    assert.equal(elevator.riders.length, 0)
   })
   
   it('should check if the elevator must return to the loby when there are no riders and the time is earlier than 12PM', () => {
@@ -156,5 +165,99 @@ describe('Elevator', function() {
     if(new Date().getHours() < 12 && !elevator.riders.length){
       assert.equal(elevator.checkReturnToLoby(), true)
     }
+  })
+
+  it('the returnToLoby function should move the elevator back to floor 0', () => {
+    elevator.currentFloor = 7
+    elevator.returnToLoby()
+    assert.equal(elevator.currentFloor, 0)
+  })
+
+  it('checkReturnToLoby should return false when there are current riders', () => {
+    elevator.currentFloor = 3
+    elevator.riders.push(new Person('Sam', 1, 3))
+    assert.equal(elevator.checkReturnToLoby(), false)
+  })
+
+  it('checkReturnToLoby should return false when the time is 12PM or later', () => {
+    elevator.currentFloor = 3
+    if(new Date().getHours() >= 12){
+      assert.equal(elevator.checkReturnToLoby(), false)
+    }
+  })
+
+  it('the dispatch function should process all requests and leave no pending requests or riders', () => {
+    const personA = new Person('Alice', 2, 7)
+    const personB = new Person('Bob', 4, 1)
+    elevator.requests = [personA, personB]
+    elevator.dispatch()
+    assert.equal(elevator.requests.length, 0)
+    assert.equal(elevator.riders.length, 0)
+  })
+
+  it('the reset function should reset all elevator state to initial values', () => {
+    elevator.currentFloor = 5
+    elevator.stops = 10
+    elevator.floorsTraversed = 20
+    elevator.requests.push(new Person('Alice', 1, 3))
+    elevator.riders.push(new Person('Bob', 2, 4))
+    elevator.reset()
+    assert.equal(elevator.currentFloor, 0)
+    assert.equal(elevator.stops, 0)
+    assert.equal(elevator.floorsTraversed, 0)
+    assert.equal(elevator.requests.length, 0)
+    assert.equal(elevator.riders.length, 0)
+  })
+});
+
+describe('Level 7 - Efficient SCAN algorithm vs naive FIFO', function() {
+  let efficient = new Elevator();
+  let fifo = new ElevatorFIFO();
+
+  beforeEach(function() {
+    efficient.reset();
+    fifo.reset();
+  });
+
+  it('both A and B go up: SCAN traverses fewer floors than FIFO', () => {
+    efficient.requests = [new Person('Oliver',3,6), new Person('Angela',1,5)]
+    fifo.requests     = [new Person('Oliver',3,6), new Person('Angela',1,5)]
+
+    efficient.dispatch()
+    fifo.dispatch()
+
+    assert.isBelow(efficient.floorsTraversed, fifo.floorsTraversed)
+  })
+
+  it('A goes up, B goes down: SCAN traverses equal or fewer floors than FIFO', () => {
+    // When A goes up and B goes down, both algorithms naturally go up then down,
+    // so SCAN matches FIFO. SCAN is never worse (at most equal).
+    efficient.requests = [new Person('Beverly',3,6), new Person('James',5,1)]
+    fifo.requests     = [new Person('Beverly',3,6), new Person('James',5,1)]
+
+    efficient.dispatch()
+    fifo.dispatch()
+
+    assert.isAtMost(efficient.floorsTraversed, fifo.floorsTraversed)
+  })
+
+  it('A goes down, B goes up: SCAN traverses fewer floors than FIFO', () => {
+    efficient.requests = [new Person('Jeanne',7,1), new Person('Karl',2,8)]
+    fifo.requests     = [new Person('Jeanne',7,1), new Person('Karl',2,8)]
+
+    efficient.dispatch()
+    fifo.dispatch()
+
+    assert.isBelow(efficient.floorsTraversed, fifo.floorsTraversed)
+  })
+
+  it('both A and B go down: SCAN traverses fewer floors than FIFO', () => {
+    efficient.requests = [new Person('Max',8,2), new Person('Charlie',5,0)]
+    fifo.requests     = [new Person('Max',8,2), new Person('Charlie',5,0)]
+
+    efficient.dispatch()
+    fifo.dispatch()
+
+    assert.isBelow(efficient.floorsTraversed, fifo.floorsTraversed)
   })
 });

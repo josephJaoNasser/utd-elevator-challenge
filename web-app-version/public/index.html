@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Elevator Challenge – Level 9</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px;
+      gap: 24px;
+    }
+
+    h1 { font-size: 1.8rem; font-weight: 700; color: #f8fafc; letter-spacing: -0.5px; }
+    .badge {
+      background: #1e3a5f; color: #60a5fa; font-size: 0.72rem;
+      font-weight: 600; padding: 3px 10px; border-radius: 999px;
+      border: 1px solid #2563eb; letter-spacing: 0.04em;
+    }
+    .header-row { display: flex; align-items: center; gap: 12px; }
+
+    .layout {
+      display: flex; gap: 32px; align-items: flex-start;
+      flex-wrap: wrap; justify-content: center;
+      width: 100%; max-width: 1100px;
+    }
+
+    /* Building */
+    .building-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .building {
+      position: relative; display: flex; flex-direction: column-reverse;
+      border: 2px solid #334155; border-radius: 8px; overflow: hidden;
+      background: #1e293b; width: 280px;
+    }
+    .floor-row {
+      display: flex; align-items: center; height: 52px;
+      border-top: 1px solid #334155; position: relative;
+    }
+    .floor-label {
+      width: 36px; text-align: center; font-size: 0.75rem;
+      font-weight: 600; color: #64748b; flex-shrink: 0;
+    }
+    .floor-shaft {
+      width: 60px; height: 100%; display: flex; align-items: center;
+      justify-content: center; border-left: 1px solid #334155;
+      border-right: 1px solid #334155; position: relative;
+    }
+    .floor-waiting {
+      flex: 1; display: flex; align-items: center;
+      padding: 0 8px; gap: 4px; flex-wrap: wrap;
+    }
+    .elevator-car {
+      position: absolute; left: 0; width: 100%; height: 100%;
+      background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+      border-radius: 4px; display: flex; align-items: center;
+      justify-content: center; font-size: 1.2rem;
+      box-shadow: 0 0 16px rgba(59,130,246,0.5); z-index: 2;
+    }
+    .person-chip {
+      display: inline-flex; align-items: center; gap: 3px;
+      background: #334155; border-radius: 999px; padding: 2px 7px;
+      font-size: 0.68rem; font-weight: 600; color: #cbd5e1; white-space: nowrap;
+    }
+    .person-chip.riding { background: #1d4ed8; color: #bfdbfe; }
+    .person-chip .dest { color: #94a3b8; font-size: 0.62rem; }
+    .person-chip.riding .dest { color: #93c5fd; }
+
+    /* Panel */
+    .panel {
+      background: #1e293b; border: 1px solid #334155; border-radius: 12px;
+      padding: 20px; width: 340px; display: flex; flex-direction: column; gap: 16px;
+    }
+    .panel h2 {
+      font-size: 1rem; font-weight: 600; color: #94a3b8;
+      text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    .form-row { display: flex; flex-direction: column; gap: 6px; }
+    .form-row label { font-size: 0.8rem; color: #94a3b8; }
+    .form-row input {
+      background: #0f172a; border: 1px solid #334155; border-radius: 6px;
+      color: #e2e8f0; padding: 8px 10px; font-size: 0.9rem; width: 100%;
+    }
+    .form-row input:focus { outline: none; border-color: #3b82f6; }
+
+    .btn {
+      padding: 9px 16px; border-radius: 7px; border: none;
+      font-size: 0.88rem; font-weight: 600; cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-primary { background: #3b82f6; color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: #2563eb; }
+    .btn-success { background: #22c55e; color: #fff; }
+    .btn-success:hover:not(:disabled) { background: #16a34a; }
+    .btn-danger  { background: #ef4444; color: #fff; }
+    .btn-danger:hover:not(:disabled)  { background: #dc2626; }
+    .btn-row { display: flex; gap: 8px; }
+
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stat-box {
+      background: #0f172a; border: 1px solid #334155;
+      border-radius: 8px; padding: 10px 12px;
+    }
+    .stat-box .val { font-size: 1.5rem; font-weight: 700; color: #3b82f6; }
+    .stat-box .lbl { font-size: 0.72rem; color: #64748b; margin-top: 2px; }
+
+    .queue-list {
+      display: flex; flex-direction: column; gap: 6px;
+      max-height: 180px; overflow-y: auto;
+    }
+    .queue-item {
+      display: flex; align-items: center; justify-content: space-between;
+      background: #0f172a; border: 1px solid #334155;
+      border-radius: 6px; padding: 7px 10px; font-size: 0.82rem;
+    }
+    .queue-item .name { font-weight: 600; color: #e2e8f0; }
+    .queue-item .info { color: #64748b; font-size: 0.75rem; }
+
+    .log {
+      background: #0f172a; border: 1px solid #334155; border-radius: 8px;
+      padding: 10px 12px; font-size: 0.78rem; color: #64748b;
+      max-height: 140px; overflow-y: auto; font-family: monospace; line-height: 1.6;
+    }
+    .log .entry { color: #94a3b8; }
+    .log .entry.pickup  { color: #22c55e; }
+    .log .entry.dropoff { color: #f59e0b; }
+    .log .entry.lobby   { color: #3b82f6; }
+    .log .entry.api     { color: #a78bfa; }
+    .log .entry.error   { color: #f87171; }
+
+    .speed-row {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 0.82rem; color: #94a3b8;
+    }
+    .speed-row input[type=range] { flex: 1; accent-color: #3b82f6; }
+  </style>
+</head>
+<body>
+
+<div class="header-row">
+  <h1>🏢 Elevator Challenge</h1>
+  <span class="badge">Level 9 – API Backend</span>
+</div>
+
+<div class="layout">
+
+  <div class="building-wrap">
+    <div class="building" id="building"></div>
+    <div style="font-size:0.75rem;color:#475569;margin-top:4px;">
+      🔵 Elevator &nbsp;|&nbsp; 🟢 Waiting &nbsp;|&nbsp; 🔷 Riding
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:16px;width:340px;">
+
+    <div class="panel">
+      <h2>Add Person</h2>
+      <div class="form-row">
+        <label>Name</label>
+        <input id="inp-name" type="text" placeholder="e.g. Alice" />
+      </div>
+      <div class="form-row">
+        <label>Current Floor (0–9)</label>
+        <input id="inp-from" type="number" min="0" max="9" value="0" />
+      </div>
+      <div class="form-row">
+        <label>Drop-off Floor (0–9)</label>
+        <input id="inp-to" type="number" min="0" max="9" value="5" />
+      </div>
+      <button class="btn btn-primary" id="btn-add">Add to Queue</button>
+    </div>
+
+    <div class="panel">
+      <h2>Queue</h2>
+      <div class="queue-list" id="queue-list">
+        <div style="color:#475569;font-size:0.8rem;">No requests yet.</div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-success" id="btn-dispatch" style="flex:1">▶ Dispatch</button>
+        <button class="btn btn-danger"  id="btn-reset"    style="flex:1">↺ Reset</button>
+      </div>
+      <div class="speed-row">
+        <span>Speed</span>
+        <input type="range" id="speed" min="50" max="800" value="300" step="50" />
+        <span id="speed-lbl">300ms</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Stats</h2>
+      <div class="stats">
+        <div class="stat-box"><div class="val" id="stat-floor">0</div><div class="lbl">Current Floor</div></div>
+        <div class="stat-box"><div class="val" id="stat-stops">0</div><div class="lbl">Total Stops</div></div>
+        <div class="stat-box"><div class="val" id="stat-floors">0</div><div class="lbl">Floors Traversed</div></div>
+        <div class="stat-box"><div class="val" id="stat-riders">0</div><div class="lbl">Current Riders</div></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Log</h2>
+      <div class="log" id="log"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const API = 'http://localhost:3000/api';
+  const TOTAL_FLOORS = 10;
+
+  let stepDelay = 300;
+  let running   = false;
+
+  // ── DOM refs ──
+  const building    = document.getElementById('building');
+  const queueList   = document.getElementById('queue-list');
+  const logEl       = document.getElementById('log');
+  const btnAdd      = document.getElementById('btn-add');
+  const btnDispatch = document.getElementById('btn-dispatch');
+  const btnReset    = document.getElementById('btn-reset');
+  const speedInput  = document.getElementById('speed');
+  const speedLbl    = document.getElementById('speed-lbl');
+  const statFloor   = document.getElementById('stat-floor');
+  const statStops   = document.getElementById('stat-stops');
+  const statFloors  = document.getElementById('stat-floors');
+  const statRiders  = document.getElementById('stat-riders');
+
+  // ── Build floor rows ──
+  const floorRows = [];
+  for (let f = 0; f < TOTAL_FLOORS; f++) {
+    const row     = document.createElement('div');
+    row.className = 'floor-row';
+    const lbl     = document.createElement('div');
+    lbl.className = 'floor-label';
+    lbl.textContent = f;
+    const shaft   = document.createElement('div');
+    shaft.className = 'floor-shaft';
+    const waiting = document.createElement('div');
+    waiting.className = 'floor-waiting';
+    row.appendChild(lbl);
+    row.appendChild(shaft);
+    row.appendChild(waiting);
+    building.appendChild(row);
+    floorRows[f] = { shaft, waiting };
+  }
+
+  const car = document.createElement('div');
+  car.className = 'elevator-car';
+  car.textContent = '🛗';
+
+  // ── Helpers ──
+  function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  function addLog(msg, type = '') {
+    const el = document.createElement('div');
+    el.className = 'entry ' + type;
+    el.textContent = msg;
+    logEl.appendChild(el);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  function renderState(state) {
+    for (let f = 0; f < TOTAL_FLOORS; f++) {
+      floorRows[f].shaft.innerHTML   = '';
+      floorRows[f].waiting.innerHTML = '';
+    }
+    floorRows[state.currentFloor].shaft.appendChild(car);
+
+    state.requests.forEach(p => {
+      if (p.currentFloor >= 0 && p.currentFloor < TOTAL_FLOORS) {
+        const chip = document.createElement('span');
+        chip.className = 'person-chip';
+        chip.innerHTML = `${p.name} <span class="dest">→${p.dropOffFloor}</span>`;
+        floorRows[p.currentFloor].waiting.appendChild(chip);
+      }
+    });
+
+    state.riders.forEach(p => {
+      const chip = document.createElement('span');
+      chip.className = 'person-chip riding';
+      chip.innerHTML = `${p.name} <span class="dest">→${p.dropOffFloor}</span>`;
+      floorRows[state.currentFloor].waiting.appendChild(chip);
+    });
+
+    statFloor.textContent  = state.currentFloor;
+    statStops.textContent  = state.stops;
+    statFloors.textContent = state.floorsTraversed;
+    statRiders.textContent = state.riders.length;
+  }
+
+  function renderQueue(requests) {
+    queueList.innerHTML = '';
+    if (!requests.length) {
+      queueList.innerHTML = '<div style="color:#475569;font-size:0.8rem;">No requests yet.</div>';
+      return;
+    }
+    requests.forEach(p => {
+      const item = document.createElement('div');
+      item.className = 'queue-item';
+      item.innerHTML = `<span class="name">${p.name}</span>
+                        <span class="info">Floor ${p.currentFloor} → ${p.dropOffFloor}</span>`;
+      queueList.appendChild(item);
+    });
+  }
+
+  // ── API calls ──
+  async function apiGet(path) {
+    const res = await fetch(API + path);
+    return res.json();
+  }
+
+  async function apiPost(path, body) {
+    const res = await fetch(API + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    return res.json();
+  }
+
+  async function apiPatch(path, body) {
+    const res = await fetch(API + path, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    return res.json();
+  }
+
+  async function apiDelete(path) {
+    const res = await fetch(API + path, { method: 'DELETE' });
+    return res.json();
+  }
+
+  // ── Load initial state ──
+  async function loadState() {
+    try {
+      const state = await apiGet('/elevator');
+      renderState(state);
+      renderQueue(state.requests);
+    } catch (e) {
+      addLog('Cannot reach server. Is it running? (npm run dev in web-app-version/)', 'error');
+    }
+  }
+
+  // ── Animated SCAN dispatch using API ──
+  async function animatedDispatch() {
+    const state = await apiGet('/elevator');
+    if (!state.requests.length) { addLog('No requests to dispatch.'); return; }
+
+    running = true;
+    btnDispatch.disabled = true;
+    btnAdd.disabled      = true;
+    btnReset.disabled    = true;
+
+    const allFloors = [];
+    state.requests.forEach(r => { allFloors.push(r.currentFloor, r.dropOffFloor); });
+    const maxFloor = Math.max(...allFloors);
+    const minFloor = Math.min(...allFloors);
+
+    let cur    = state.currentFloor;
+    let stops  = state.stops;
+    let floors = state.floorsTraversed;
+
+    addLog(`Dispatching ${state.requests.length} request(s)…`, 'api');
+
+    async function step() {
+      const s = await apiGet('/elevator');
+      renderState({ ...s, currentFloor: cur, stops, floorsTraversed: floors });
+      renderQueue(s.requests);
+    }
+
+    // Go up
+    while (cur < maxFloor) {
+      cur++;
+      floors++;
+
+      // Check pickups at this floor
+      const s = await apiGet('/elevator');
+      const pickups = s.requests.filter(r => r.currentFloor === cur);
+      for (const r of pickups) {
+        await apiPost('/riders', { id: r.id });
+        addLog(`⬆ Floor ${cur}: picked up ${r.name} (→${r.dropOffFloor})`, 'pickup');
+        stops++;
+      }
+
+      // Check dropoffs at this floor
+      const s2 = await apiGet('/elevator');
+      const dropoffs = s2.riders.filter(r => r.dropOffFloor === cur);
+      for (const r of dropoffs) {
+        await apiDelete(`/riders/${r.id}`);
+        addLog(`⬆ Floor ${cur}: dropped off ${r.name}`, 'dropoff');
+        stops++;
+      }
+
+      await apiPatch('/elevator', { currentFloor: cur, stops, floorsTraversed: floors });
+      await step();
+      await sleep(stepDelay);
+    }
+
+    // Go down
+    let s3 = await apiGet('/elevator');
+    while (cur > minFloor && (s3.requests.length || s3.riders.length)) {
+      cur--;
+      floors++;
+
+      const s = await apiGet('/elevator');
+      const pickups = s.requests.filter(r => r.currentFloor === cur);
+      for (const r of pickups) {
+        await apiPost('/riders', { id: r.id });
+        addLog(`⬇ Floor ${cur}: picked up ${r.name} (→${r.dropOffFloor})`, 'pickup');
+        stops++;
+      }
+
+      const s2 = await apiGet('/elevator');
+      const dropoffs = s2.riders.filter(r => r.dropOffFloor === cur);
+      for (const r of dropoffs) {
+        await apiDelete(`/riders/${r.id}`);
+        addLog(`⬇ Floor ${cur}: dropped off ${r.name}`, 'dropoff');
+        stops++;
+      }
+
+      await apiPatch('/elevator', { currentFloor: cur, stops, floorsTraversed: floors });
+      await step();
+      await sleep(stepDelay);
+      s3 = await apiGet('/elevator');
+    }
+
+    // Lobby return check (before 12PM and no riders)
+    const finalState = await apiGet('/elevator');
+    const hour = new Date().getHours();
+    if (finalState.riders.length === 0 && hour < 12) {
+      addLog('No riders — returning to lobby (before 12PM)…', 'lobby');
+      while (cur > 0) {
+        cur--;
+        floors++;
+        await apiPatch('/elevator', { currentFloor: cur, floorsTraversed: floors });
+        await step();
+        await sleep(stepDelay / 2);
+      }
+      addLog('Returned to lobby (floor 0).', 'lobby');
+    }
+
+    addLog(`Done. Floors traversed: ${floors} | Stops: ${stops}`, 'api');
+
+    running = false;
+    btnDispatch.disabled = false;
+    btnAdd.disabled      = false;
+    btnReset.disabled    = false;
+  }
+
+  // ── Event listeners ──
+  btnAdd.addEventListener('click', async () => {
+    const name = document.getElementById('inp-name').value.trim() || `Person${Date.now() % 1000}`;
+    const from = parseInt(document.getElementById('inp-from').value);
+    const to   = parseInt(document.getElementById('inp-to').value);
+
+    if (isNaN(from) || isNaN(to) || from < 0 || from > 9 || to < 0 || to > 9) {
+      alert('Floors must be between 0 and 9.'); return;
+    }
+    if (from === to) { alert('Current floor and drop-off floor must differ.'); return; }
+
+    try {
+      const person = await apiPost('/requests', { name, currentFloor: from, dropOffFloor: to });
+      addLog(`[API] Added ${person.name}: floor ${from} → ${to}`, 'api');
+      document.getElementById('inp-name').value = '';
+      const state = await apiGet('/elevator');
+      renderState(state);
+      renderQueue(state.requests);
+    } catch (e) {
+      addLog('Error adding person. Is the server running?', 'error');
+    }
+  });
+
+  btnDispatch.addEventListener('click', () => { if (!running) animatedDispatch(); });
+
+  btnReset.addEventListener('click', async () => {
+    if (running) return;
+    try {
+      await apiPost('/elevator/reset', {});
+      addLog('[API] Elevator reset.', 'api');
+      logEl.innerHTML = '';
+      addLog('[API] Elevator reset.', 'api');
+      const state = await apiGet('/elevator');
+      renderState(state);
+      renderQueue(state.requests);
+    } catch (e) {
+      addLog('Error resetting. Is the server running?', 'error');
+    }
+  });
+
+  speedInput.addEventListener('input', () => {
+    stepDelay = parseInt(speedInput.value);
+    speedLbl.textContent = stepDelay + 'ms';
+  });
+
+  // ── Init ──
+  loadState();
+  addLog('Level 9: All state managed via REST API (http://localhost:3000/api)', 'api');
+</script>
+</body>
+</html>

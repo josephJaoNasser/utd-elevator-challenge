@@ -8,15 +8,56 @@ export default class Elevator {
   }
 
   dispatch(){
-    this.requests.forEach(request => {
-      if(this.riders.length || this.requests.length){
-        this.goToFloor(request)
-      }
+    const allFloors = []
+    this.requests.forEach(r => {
+      allFloors.push(r.currentFloor)
+      allFloors.push(r.dropOffFloor)
     })
+    const maxFloor = Math.max(...allFloors)
+    const minFloor = Math.min(...allFloors)
+
+    while(this.currentFloor < maxFloor){
+      this.moveUp()
+      this.hasPickup()
+      this.hasDropoff()
+    }
+    while(this.currentFloor > minFloor && (this.requests.length || this.riders.length)){
+      this.moveDown()
+      this.hasPickup()
+      this.hasDropoff()
+    }
+
+    if(this.checkReturnToLoby()){
+      this.returnToLoby()
+    }
   }
 
-  goToFloor(person){  
-    // add your code here
+  goToFloor(person){
+    const pending = this.requests.splice(0)
+    this.requests.push(person)
+
+    while(this.currentFloor < person.currentFloor){
+      this.moveUp()
+    }
+    while(this.currentFloor > person.currentFloor){
+      this.moveDown()
+    }
+    this.hasPickup()
+    this.hasDropoff()
+
+    while(this.currentFloor < person.dropOffFloor){
+      this.moveUp()
+    }
+    while(this.currentFloor > person.dropOffFloor){
+      this.moveDown()
+    }
+    this.hasDropoff()
+
+    this.requests.push(...pending)
+
+    if(this.checkReturnToLoby()){
+      this.returnToLoby()
+    }
   }
 
   moveUp(){
@@ -38,19 +79,25 @@ export default class Elevator {
   }
 
   hasStop(){
-    // add your code here
+    const pickupMatch = this.requests.some(r => r.currentFloor === this.currentFloor)
+    const dropoffMatch = this.riders.some(r => r.dropOffFloor === this.currentFloor)
+    return pickupMatch || dropoffMatch
   }
 
   hasPickup(){
-    // add your code here
+    const pickups = this.requests.filter(r => r.currentFloor === this.currentFloor)
+    pickups.forEach(r => {
+      this.requests.splice(this.requests.indexOf(r), 1)
+      this.riders.push(r)
+    })
   }
 
   hasDropoff(){
-    // add your code here
+    this.riders = this.riders.filter(r => r.dropOffFloor !== this.currentFloor)
   }
 
   checkReturnToLoby(){
-    // add your code here
+    return this.riders.length === 0 && new Date().getHours() < 12
   }
 
   returnToLoby(){
@@ -63,6 +110,7 @@ export default class Elevator {
     this.currentFloor = 0
     this.stops = 0
     this.floorsTraversed = 0
+    this.requests = []
     this.riders = []
   }
 }
